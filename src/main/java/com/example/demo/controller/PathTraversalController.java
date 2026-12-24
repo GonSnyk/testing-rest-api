@@ -1,6 +1,7 @@
 package com.example.demo.controller;
 
 import org.springframework.http.MediaType;
+import org.springframework.web.util.HtmlUtils;
 import org.springframework.web.bind.annotation.RestController;
 
 import lombok.extern.slf4j.Slf4j;
@@ -21,15 +22,24 @@ public class PathTraversalController {
 
     @GetMapping("/file")
     public String readFile(@RequestParam String filename) throws IOException {
-        log.info("Getting File: {}", new File("/tmp/" + filename).getAbsolutePath());
-        return Files.readString(Path.of("/tmp/" + filename));
+        log.info("Getting File requested");
+        Path baseDir = Path.of("/tmp").normalize();
+        Path safePath = baseDir.resolve(filename).normalize();
+        if (!safePath.startsWith(baseDir)) {
+            throw new IllegalArgumentException("Invalid file name");
+        }
+        return HtmlUtils.htmlEscape(Files.readString(safePath));
     }
 
 
     @GetMapping(value = "/file", produces = MediaType.TEXT_PLAIN_VALUE)
     public ResponseEntity<String> readFile_secure(@RequestParam String filename) throws IOException {
 
-        Path path = Path.of("/tmp", filename).normalize();
+        Path baseDir = Path.of("/tmp").normalize();
+        Path path = baseDir.resolve(filename).normalize();
+        if (!path.startsWith(baseDir)) {
+            throw new IllegalArgumentException("Invalid file name");
+        }
 
         log.info("File Path: {}", path);
 
